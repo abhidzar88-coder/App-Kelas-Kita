@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">KelasKita VII-9</string>
+    <string name="school_subtitle">SMP · Tahun Ajaran 2026/2027</string>
+    <string name="login_title">KelasKita SMP</string>
+    <string name="login_subtitle">Portal Kelas VII-9 · Offline-First &amp; Cloud Sync</string>
+    <string name="cd_app_logo">Logo KelasKita VII-9</string>
+    <string name="cd_sync_status">Status Sinkronisasi</string>
+    <string name="cd_settings">Pengaturan &amp; Koneksi Sheets</string>
+    <string name="cd_logout">Keluar Akun</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_whatsapp">Kirim ke WhatsApp</string>
+    <string name="cd_export_csv">Unduh CSV</string>
+    <string name="cd_print">Cetak Laporan</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "KelasKita VII-9",
+  "description": "Aplikasi manajemen kelas SMP VII-9 offline-first dengan sinkronisasi Google Sheets (absensi, kas 5 hari sekolah, jadwal, denah duduk, pengumuman, dan poin disiplin).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

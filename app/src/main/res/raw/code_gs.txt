@@ -1,0 +1,100 @@
+/**
+ * KelasKita SMP — Kelas VII-9
+ * Google Apps Script Web App API Backend (Code.gs)
+ *
+ * CARA DEPLOY:
+ * 1. Buka Google Sheets baru -> Extensions -> Apps Script.
+ * 2. Hapus kode lama, tempel seluruh isi kode ini, lalu Save.
+ * 3. Pilih fungsi "setupDatabase" -> Run -> izinkan akses.
+ * 4. Deploy -> New deployment -> Web app (Execute as: Me, Access: Anyone).
+ * 5. Salin Web App URL lalu tempel di Pengaturan aplikasi KelasKita VII-9.
+ */
+
+const SHEETS_SCHEMA = {
+  Users: ["UserID", "NISN", "Nama", "PIN", "Role", "NoWA_Ortu"],
+  Siswa: ["NISN", "NoAbsen", "NamaLengkap", "JenisKelamin", "PosisiKursi"],
+  Pengaturan: ["Key", "Value"],
+  HariLibur: ["Tanggal", "KeteranganLibur"],
+  Absensi_Harian: ["ID_Absen", "Tanggal", "BulanTahun", "NISN", "Nama", "Status", "Keterangan", "Penginput"],
+  Rekap_Absensi_Bulanan: ["BulanTahun", "NISN", "Nama", "TotalHadir", "TotalSakit", "TotalIzin", "TotalAlfa", "PersentaseHadir"],
+  Kas_Transaksi: ["ID_Transaksi", "TanggalBayar", "TanggalTagihan", "NISN", "Nama", "Jenis", "Nominal", "Keterangan", "Penginput"],
+  Jadwal_Piket: ["Hari", "DaftarMapel", "PetugasPiket"],
+  Pengumuman: ["ID_Info", "Tanggal", "Judul", "IsiPengumuman", "Kategori", "Penulis"],
+  Disiplin_Poin: ["ID_Catatan", "Tanggal", "NISN", "Nama", "Tipe", "Kategori", "DeskripsiOtomatis", "Poin", "Pelapor"]
+};
+
+function setupDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(SHEETS_SCHEMA).forEach(function (name) {
+    let sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+    const headers = SHEETS_SCHEMA[name];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setBackground("#0f172a").setFontColor("#06b6d4").setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  });
+  return "Setup 10 sheet KelasKita VII-9 berhasil!";
+}
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "ping";
+  if (action === "ping") return jsonResponse({ status: "ok", message: "KelasKita VII-9 API aktif" });
+  if (action === "getAll") {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const data = {};
+    Object.keys(SHEETS_SCHEMA).forEach(function (name) { data[name] = readSheetObjects(ss, name); });
+    return jsonResponse({ status: "ok", data: data });
+  }
+  return jsonResponse({ status: "error", message: "Action tidak dikenal" });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const body = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    Object.keys(SHEETS_SCHEMA).forEach(function (name) {
+      if (!ss.getSheetByName(name)) {
+        const s = ss.insertSheet(name);
+        s.getRange(1, 1, 1, SHEETS_SCHEMA[name].length).setValues([SHEETS_SCHEMA[name]]);
+      }
+    });
+    if (body.action === "syncAll" && body.data) {
+      Object.keys(SHEETS_SCHEMA).forEach(function (name) {
+        if (Array.isArray(body.data[name])) writeSheetObjects(ss, name, SHEETS_SCHEMA[name], body.data[name]);
+      });
+      return jsonResponse({ status: "ok", message: "Sinkronisasi berhasil" });
+    }
+    return jsonResponse({ status: "error", message: "Action POST tidak dikenal" });
+  } catch (err) {
+    return jsonResponse({ status: "error", message: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function readSheetObjects(ss, name) {
+  const sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+  return values.slice(1).map(function (row) {
+    const obj = {};
+    headers.forEach(function (h, i) { obj[h] = row[i] instanceof Date ? Utilities.formatDate(row[i], "Asia/Jakarta", "yyyy-MM-dd") : row[i]; });
+    return obj;
+  });
+}
+
+function writeSheetObjects(ss, name, headers, rows) {
+  const sheet = ss.getSheetByName(name);
+  sheet.clearContents();
+  const values = [headers];
+  rows.forEach(function (obj) { values.push(headers.map(function (h) { return obj[h] !== undefined ? obj[h] : ""; })); });
+  sheet.getRange(1, 1, values.length, headers.length).setValues(values);
+  sheet.getRange(1, 1, 1, headers.length).setBackground("#0f172a").setFontColor("#06b6d4").setFontWeight("bold");
+  sheet.setFrozenRows(1);
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
