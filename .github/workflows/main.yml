@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: # Memungkinkan tombol "Run workflow" manual di tab Actions
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repositori
+        uses: actions/checkout@v4
+
+      - name: 2. Siapkan JDK 17 (Standar Gradle Android Modern)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: 3. Siapkan Node.js (Jika proyek perlu build aset web Vite/React)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 4. Build Aset Web ke Folder Assets Android (Otomatis jika ada package.json)
+        run: |
+          if [ -f "package.json" ]; then
+            npm install
+            npm run build
+            if [ -d "dist" ] && [ -d "app/src/main" ]; then
+              mkdir -p app/src/main/assets
+              cp -r dist/* app/src/main/assets/
+            fi
+          fi
+
+      - name: 5. Beri Izin Eksekusi pada Gradle Wrapper
+        run: chmod +x ./gradlew
+
+      - name: 6. Compile Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: 7. Upload Hasil APK (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KelasKita-VII-9-APK
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 30
